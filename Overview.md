@@ -103,9 +103,7 @@ Each paper must contribute independently. The broader program explains why the p
 
 ## 2. Generator for Latent–Observable Sequential Processes
 
-* **Overall role:** Build the generator that can be used to produce synthetic data for the project. Payload and medium can only be studied separately if a latent trajectory can be held fixed while its expression varies, and vice versa. No existing synthetic-sequence resource permits that manipulation.
-
-
+* **Overall role:** Make the decomposition from Paper 1 experimentally accessible. Direct supervision of predictive state is only possible if the latent trajectory and the observable realization are both known, and the later program also needs to vary the hidden process and its expression independently rather than treating one corpus as an inseparable whole.
 
 * **Immediate objective:** Introduce a configurable generator that produces correlated pairs of latent-state trajectories and rich grammar-dependent observable sequences causally generated from those trajectories.
 
@@ -157,40 +155,38 @@ Each paper must contribute independently. The broader program explains why the p
 
 * **Standalone claim:** The framework can generate long, rich, grammar-dependent observable processes paired with their underlying latent trajectories while preserving independent control over latent development, agent behavior, and observable expression, and while retaining the known-process properties required to calibrate difficulty and bound achievable performance.
 
-* **Contribution to the broader program:** Supplies exact current-state, next-state, and latent-conditioned observation targets from which the later dataset can construct direct training tasks.
+* **Contribution to the broader program:** Turns Paper 1's abstract training interfaces into exact observable and latent targets, and supplies the controllable family of worlds from which Paper 3 can choose actual pretraining distributions.
 
-* **Boundary:** This paper defines and demonstrates the generator. It does not choose the definitive large-scale dataset configuration, solve statistical attachment to unfamiliar vocabularies, train the final model, or test English transfer.
+* **Boundary:** This paper defines and demonstrates the generator. It does not choose the definitive large-scale dataset configuration, define the calibration object needed to attach models to unfamiliar vocabularies, solve statistical attachment, train the final model, or test English transfer.
 
 ---
 
-## 3. Dataset for Learning Latent Sequential Processes
+## 3. Training Distributions for Latent Sequential Learning
 
-* **Overall role:** Convert the instrument into training capacity with a specific hypothesized effect. The generator makes latent structure manipulable; this stage decides what a learner is actually exposed to. The central design commitment is that the observable system changes repeatedly during training, so no fixed observable interface can be relied upon and the learner is pressured toward identifying processes rather than memorizing one.
+* **Overall role:** Decide what experiences are actually used to train the decomposed learner. Paper 2 makes many latent–observable worlds possible; this paper selects and characterizes families of those worlds so the training data exercise latent-state inference, latent dynamics, and latent-conditioned expression across controlled changes in process, timescale, and observable system.
 
-* **Immediate objective:** Release configured latent–observable process families, robust calibration statistics, loading tools, and the statistical embedding and output interfaces required to use the data.
+* **Immediate objective:** Release configured latent–observable process families at several controlled levels of difficulty and sequence scale, together with aligned training views, boundary metadata, calibration populations, and an explicit calibration object for each observable system.
 
-* **Central contribution:** A dataset organized into independently sampled process or language units conceptually resembling
-  $$\{\text{calibration\_statistics}: \ldots,\ \text{samples}: [(z_{1:T}, x_{1:T}), \ldots]\}.$$
+* **Central contribution:** A set of reproducible training distributions organized into process or language units conceptually resembling
+  $$\{\text{calibration}: C_L,\ \text{samples}: [(z_{1:T}, x_{1:T}),\ldots],\ \text{metadata}: \ldots\},$$
+  where the learner-facing samples expose the exact decomposed targets and $C_L$ contains observation-side evidence from which a downstream attachment method can construct the interface for that language.
 
-* **Dataset construction:**
+* **Training views:** Every learner-facing sequence retains aligned latent-state and observable-token streams. Loaders expose the views required for:
 
-  * each unit records the generator configuration that produced it;
-  * calibration statistics are computed from substantially more generated observations than appear in the learner-facing samples;
-  * each language or process supplies on the order of a thousand examples, so a consumer remains within one calibrated system for a substantial run before the observable system changes;
-  * every learner-facing sequence contains aligned latent-state and observable-token streams;
-  * loaders expose the aligned views required for:
+  * observation-history to current-latent prediction;
+  * latent-history to next-latent prediction;
+  * observation-history plus next latent state to next-token prediction;
+  * complete composite recurrent training.
 
-    * observation-history to current-latent prediction;
-    * latent-history to next-latent prediction;
-    * observation-history plus next latent state to next-token prediction;
-    * complete composite recurrent training;
-  * process, sample, reset, and calibration boundaries are explicit.
+  Process, sample, reset, language, and calibration boundaries are explicit so different learners can interpret the same release without inferring hidden iterator semantics.
 
-* **Nested variation structure:** The release varies the learner's observable and latent conditions at two distinct rates, and this is a deliberate property rather than an artifact of sampling.
+* **Distribution design:** Dataset configuration is itself part of the scientific object rather than a direct dump of all settings the generator can produce. The release varies latent complexity, grammar complexity, vocabulary redundancy, advancement timescales, agent-specific behavior, and sequence length in controlled families so failures can be localized rather than hidden inside one maximal mixture.
 
-  * within a language, agents change per sample: shared latent structure holds while one component of the latent process and its expression preferences differ, so part of every sequence must be identified from that sequence;
-  * across languages, the entire observable system is replaced roughly every thousand samples and the statistical interface is recalibrated;
-  * because no basis, vocabulary, or expression system persists across a training run of realistic length, representations that depend on a fixed observable frame cannot pay off. The pressure is toward using structure that survives recalibration.
+  The current candidate organization uses repeated samples from one generated language before the observable system changes, with agents varying more rapidly than languages. This creates nested variation: some process-specific structure must be inferred from the current sequence while language-level regularities remain available to calibration. The exact switching rates and mixture proportions remain design variables to be justified by the dataset analysis rather than assumed from the generator API.
+
+* **Calibration object:** Each language supplies a calibration population substantially larger than the learner-facing sample used at one moment. The exported calibration object is computed from observation-side information that can in principle also be obtained from a natural corpus; latent labels remain available for the supervised training views but are not required as inputs to the later attachment procedure.
+
+  Papers 3 and 4 are designed jointly around this boundary. Paper 3 owns which evidence is reliably supplied and how it is represented as a stable data object; Paper 4 owns the nongradient transformation from that object into model-facing input and output representations. Candidate evidence includes positional and co-occurrence frequency structure, but the exact representation is fixed only after the joint design establishes what is both reproducible from the dataset and useful for attachment.
 
 * **Planned scale families:**
 
@@ -199,59 +195,75 @@ Each paper must contribute independently. The broader program explains why the p
   * sequences of approximately 2,000,000 tokens;
   * releases of approximately comparable overall size so sequence length can be studied without automatically changing the total data budget by the same factor.
 
-* **Statistical calibration interface:**
-
-  * provide positional frequency tables retaining useful relationships across relative token positions;
-  * apply a nongradient reduction to those statistics to produce fixed-width embeddings;
-  * supply a specialized embedding layer capable of loading the resulting calibration;
-  * supply the corresponding output-head construction using the same statistical representation;
-  * support repeated statistical repriming when the iterator moves to a newly generated process;
-  * document the distinction between recalibrating the observable interface and resetting the learner's recurrent state.
+  These are scale families rather than the only scientific axes; separate collections may hold observable difficulty approximately fixed while changing latent complexity, or the converse, when that distinction is needed to interpret learning behavior.
 
 * **Consumption and release:**
 
-  * document the class of learner intended to consume the data without requiring the later model paper;
-  * provide loading paths for each aligned training view;
-  * expose sizes, configurations, and revisions through documented Hugging Face repository tags;
-  * retain generator configuration, seed, field, calibration, and boundary metadata;
-  * explain how to select a process family, load its calibration once, and iterate through its associated examples.
+  * expose sizes, configurations, revisions, and process-family identity through documented Hugging Face repository tags;
+  * retain generator configuration, seed, aligned fields, calibration data, and boundary metadata;
+  * provide loading paths for each decomposed training view;
+  * make the calibration object a first-class API unit passed to the attachment stage rather than hiding it inside one reference model implementation.
 
 * **Independent scientific value:**
 
-  * provides long-form training data for latent-state inference, latent-dynamics learning, and latent-conditioned prediction;
-  * makes the generator practically usable without requiring other researchers to reproduce its generation pipeline;
-  * provides a reusable statistical method for attaching models to unfamiliar large observation spaces;
-  * supports models other than the specific architecture introduced in Paper 4;
-  * enables controlled study of sequence length, latent complexity, grammar complexity, redundancy, and language-switching behavior.
+  * provides characterized long-form training distributions for latent-state inference, latent-dynamics learning, and latent-conditioned prediction;
+  * converts the generator's broad configuration space into controlled experimental families whose difficulty axes can be studied separately;
+  * establishes a reproducible observation-only calibration object paired with each changing observable system;
+  * supplies long recurrent sequences and exact latent supervision without requiring the later model architecture.
 
-* **Discusses:**
+* **Standalone claim:** Controlled families of latent–observable processes can be released as reproducible long-form training distributions with exact decomposed supervision and a standardized observation-side calibration object for each changing observable system.
 
-  * the exact generator configurations selected for release;
-  * distribution of latent-core sizes and advancement ranges;
-  * agent variation within a language and language replacement across the run;
-  * calibration-population construction;
-  * positional frequency statistics and the nongradient reduction applied to them;
-  * calibrated embeddings and output heads;
-  * dataset fields and training views;
-  * sequence-length variants and equivalent-scale construction;
-  * Hugging Face storage, tag naming, loading, and reproducibility;
-  * intended use by the later decomposed learner.
+* **Contribution to the broader program:** Supplies the actual synthetic pretraining experiences and the evidence interface required by Paper 4. It decides what the learner will practice; Paper 4 makes those changing observable systems attachable to one persistent model.
 
-* **Standalone claim:** The release provides usable long-form latent–observable process families together with the statistical calibration and model-interface machinery required for external systems to train across repeatedly changing large observation spaces.
-
-* **Contribution to the broader program:** Supplies the direct-supervision streams, long recurrent sequences, nested variation structure, and statistical attachment mechanism required to train and later transfer the decomposed learner.
-
-* **Boundary:** This is a dataset and consumption-interface paper, not the final benchmark paper. It need not establish the success of the later architecture or define the complete semi-online zero-shot English evaluation.
+* **Boundary:** This paper does not claim that the calibration object is itself an embedding, does not choose the definitive nongradient reduction or output-head construction, and does not establish that the later learner succeeds. The intended pretraining device requires the attachment mechanism developed next, but the dataset claim is independently testable through reproducibility, controlled difficulty, known latent targets, and the statistical properties of the released process families.
 
 ---
 
-## 4. Decomposed Pretraining for an Online Language Model
+## 4. Statistical Attachment to Unfamiliar Observable Systems
 
-* **Overall role:** Test whether the hypothesis holds when actually exercised. Papers 1 through 3 argue that latent structure should be targeted directly and build the means to do so; this is where that chain first meets a real training run at scale. The concrete architecture and merge procedure are how the test is conducted, not the point of it. The paper also isolates architectural and optimization risk from the transfer experiment that follows.
+* **Overall role:** Make the changing observable systems in Paper 3 usable by a persistent learner. The training program deliberately does not preserve one vocabulary or observable basis, so a new language must be converted from its calibration evidence into a model-facing representation without retraining the learner's persistent parameters.
+
+* **Immediate objective:** Develop and evaluate a nongradient calibration procedure that consumes the Paper 3 calibration object and constructs fixed-width input embeddings and the corresponding output interface for a previously unseen large discrete observation space.
+
+* **Central contribution:** A statistical attachment mechanism
+  $$C_L \rightarrow (E_L, H_L),$$
+  where $C_L$ is the observation-only calibration object for language $L$, $E_L$ is the input representation supplied to the learner, and $H_L$ is the corresponding output representation or head. The transformation may be recomputed whenever the observable system changes without changing the persistent parameters of the downstream learner.
+
+* **Scientific requirement:** The attachment must recover useful structure from statistics available before or outside the learner-facing sequence without being given the latent labels used for synthetic supervision. This keeps the synthetic training interface compatible with the final transfer setting, where the English corpus can supply observable statistics but cannot supply the generator's hidden state.
+
+* **Current method direction:**
+
+  * construct statistics retaining relationships among tokens across relative positions rather than representing tokens only by marginal frequency;
+  * reduce the resulting language-specific structure nongradiently into a fixed-width model-facing representation;
+  * use the same calibrated structure to define both the input embedding and the output side so a language switch does not require gradient training of a fresh vocabulary table;
+  * support repeated repriming from a new calibration object while keeping calibration distinct from resetting or updating the learner's recurrent state.
+
+  The exact statistics and reduction are research content of this paper rather than commitments inherited from the present overview.
+
+* **Evaluation:** Synthetic languages provide controlled cases in which the observable basis can be replaced repeatedly while the generating structure is known. The paper evaluates whether the calibrated interface preserves enough information for downstream inference and prediction, how attachment quality changes with calibration population size and observable complexity, and which ambiguities cannot be resolved from the permitted statistics.
+
+* **Independent scientific value:**
+
+  * provides a reusable nongradient method for attaching models to unfamiliar large discrete observation spaces;
+  * separates corpus-level statistical characterization from gradient learning of the sequential model;
+  * makes input and output attachment a measurable component rather than silently folding vocabulary adaptation into the final model;
+  * supplies a controlled way to study what information about an unfamiliar observation system is recoverable from unlabeled corpus statistics.
+
+* **Standalone claim:** A useful model-facing input and output interface for a previously unseen large discrete observation system can be constructed from an explicit observation-only calibration object without gradient updates to the persistent learner.
+
+* **Contribution to the broader program:** Completes the training substrate begun in Paper 3. Together, the dataset and attachment papers make it possible to train across repeatedly changing synthetic languages, and the same attachment contract provides the nongradient English interface required by the final transfer experiment.
+
+* **Boundary:** This paper does not choose the latent-process training distribution, train the decomposed recurrent learner, or claim that a calibrated interface alone produces online acquisition. Papers 3 and 4 are scientifically co-designed, but they answer different questions: Paper 3 determines what evidence and training experiences exist; Paper 4 determines how the observation-side evidence becomes a usable model interface.
+
+---
+
+## 5. Decomposed Pretraining for an Online Language Model
+
+* **Overall role:** Test whether the decomposition motivated in Paper 1 can be realized as a working long-sequence learning system using the training distributions and calibrated interfaces established by Papers 3 and 4. This paper owns the recurrent architecture, independent component training, and merge procedure; it does not need to rediscover the reason for decomposing the objective.
 
 * **Immediate objective:** Train three recurrent models independently using exact latent supervision, merge them into one composite system, replace the synthetic statistical interfaces with learnable English interfaces, and complete a short composite training phase on FineWeb-Edu.
 
-* **Central contribution:** A decomposed training method separating three independently supervised operations, together with the finding that the resulting system reaches useful English competence after spending approximately 92% of its total token budget on synthetic latent processes and only the remaining fraction on English.
+* **Central contribution:** A recurrent training and merge procedure implementing the three separately supervised operations, together with the finding that the resulting system reaches useful English competence after spending approximately 92% of its total token budget on synthetic latent processes and only the remaining fraction on English.
 
   **Observation encoder**
   $$x_{\le t} \rightarrow z_t$$
@@ -268,7 +280,7 @@ Each paper must contribute independently. The broader program explains why the p
 * **Independent training phase:**
 
   * all three stages are complete independent recurrent models rather than shallow heads around one shared network;
-  * the generator supplies exact teacher-forced targets for each stage;
+  * the generator and dataset supply exact teacher-forced targets for each stage;
   * only one component's training graph must reside in memory at a time;
   * each model can therefore train over substantially longer token regions than the complete composite system could fit;
   * each component has a direct objective and separately measurable failure behavior;
@@ -300,11 +312,10 @@ Each paper must contribute independently. The broader program explains why the p
 
 * **Independent scientific value:**
 
-  * turns one difficult end-to-end objective into three exact-supervision problems;
-  * allows each recurrent learner to train over much longer temporal ranges;
-  * separates observation inference, latent prediction, and observable realization into diagnosable components;
-  * reduces the pressure on any one component to independently rediscover the entire process;
-  * demonstrates that a system trained overwhelmingly on synthetic latent processes reaches useful competence on a natural language at fine-tuning-scale token cost.
+  * demonstrates that independently supervised recurrent components can be trained over long sequences and assembled into a useful composite predictor;
+  * separates observation inference, latent prediction, and observable realization into diagnosable component failures during pretraining;
+  * tests whether the synthetic latent-supervision route remains useful after the components are connected and allowed to adapt jointly;
+  * demonstrates whether a system trained overwhelmingly on synthetic latent processes can reach useful competence on a natural language at fine-tuning-scale token cost.
 
 * **Discusses:**
 
@@ -323,34 +334,34 @@ Each paper must contribute independently. The broader program explains why the p
   * latent-route ablation, establishing whether the latent path remains load-bearing after merge;
   * whether accuracy improves as recurrent state accumulates while reading.
 
-* **Standalone claim:** Exact latent supervision permits observation inference, latent-process prediction, and latent-conditioned expression to be trained independently over long sequences and merged into a useful recurrent English language model, with approximately 92% of the token budget spent on synthetic latent processes rather than on the target language.
+* **Standalone claim:** Exact latent supervision and long-sequence independent recurrent pretraining can produce components that merge into a useful English language model after only a comparatively small target-language training phase.
 
-* **Contribution to the broader program:** Confirms that the latent-supervision route produces a working system, validates the architecture and merge procedure under a lower-risk conventional-English completion, and preserves the synthetic-only checkpoint boundary needed by the decisive transfer experiment.
+* **Contribution to the broader program:** Establishes that the complete decomposed route is trainable and mergeable under a lower-risk conventional-English completion, while preserving the synthetic-only checkpoints needed to ask the stronger transfer question without English entering the parameters.
 
-* **Boundary:** This paper does not claim zero-shot English acquisition or prove that the system learned a domain-general acquisition procedure. English changes the model's persistent parameters during the final training phase, so the reading behavior measured here is not the capability Paper 5 tests and should not be read as evidence for it.
+* **Boundary:** This paper does not claim zero-shot English acquisition or prove that the system learned a domain-general acquisition procedure. English changes the model's persistent parameters during the final training phase, so the reading behavior measured here is not the capability Paper 6 tests and should not be read as evidence for it.
 
 ---
 
-## 5. Semi-Online Zero-Shot English Acquisition
+## 6. Semi-Online Zero-Shot English Acquisition
 
-* **Overall role:** Test whether the capability generalizes beyond the family that produced it. Paper 4 establishes that the route works; this stage asks whether what was built is a process-acquisition mechanism or only a well-suited synthetic curriculum with a favorable English initialization. This is the culminating claim of the program and the point at which the theory arc either survives contact with a natural process or does not.
+* **Overall role:** Test whether the capability generalizes beyond the family that produced it. Paper 5 establishes that the route can produce a working system; this stage asks whether what was learned is a process-acquisition mechanism or only a useful synthetic curriculum followed by favorable English adaptation. This is the culminating claim of the program and the point at which the theory arc either survives contact with a natural process or does not.
 
-* **Immediate objective:** Resume from the preserved synthetic-only component checkpoints, complete composite training without English, attach the resulting system to English using only nongradient statistical embeddings and heads, and evaluate its acquisition while reading.
+* **Immediate objective:** Resume from the preserved synthetic-only component checkpoints, complete composite training without English, attach the resulting system to English using the Paper 4 nongradient statistical interface, and evaluate its acquisition while reading.
 
 * **Central contribution:** The transfer result — a system never parameter-trained on English acquiring English predictive competence through recurrent state alone — together with the benchmark required to distinguish generic online acquisition from conventional target-language training.
 
 * **Alternative composite-training path:**
 
   * restore the encoder, intelligence core, and decoder checkpoints captured before FineWeb-Edu exposure;
-  * assemble the same composite architecture studied in Paper 4;
+  * assemble the same composite architecture studied in Paper 5;
   * conduct the composite phase using synthetic processes rather than English;
   * permit end-to-end adjustment across the merged system while continuing to exclude English from parameter training;
   * preserve the full three-model system for transfer rather than treating only the intelligence core as reusable.
 
 * **English attachment:**
 
-  * calculate the permitted positional frequency statistics from the English corpus;
-  * construct input embeddings and the output interface through the dataset paper's nongradient statistical method;
+  * construct the Paper 4 calibration object from the permitted observation-only English corpus statistics;
+  * construct input embeddings and the output interface through the Paper 4 nongradient attachment method;
   * alter no persistent model parameters using English gradients;
   * allow the model to update only through its trained recurrent internal state while reading;
   * treat this as **semi-online zero shot** because corpus-level nongradient statistical preprocessing is permitted.
@@ -383,10 +394,9 @@ Each paper must contribute independently. The broader program explains why the p
 
 * **Discusses:**
 
-  * the alternative continuation from the Paper 4 checkpoint boundary;
+  * the alternative continuation from the Paper 5 checkpoint boundary;
   * synthetic composite training;
-  * English statistical calibration;
-  * construction of nongradient embeddings and output heads;
+  * English statistical calibration through the Paper 4 interface;
   * the semi-online zero-shot definition;
   * benchmark implementation and protocol;
   * exposure-length acquisition curves;
@@ -406,28 +416,32 @@ Each paper must contribute independently. The broader program explains why the p
 ## Relationship among the papers
 
 * **Conceptual progression:**
-  $$\text{latent context must be targeted} \rightarrow \text{it can be made manipulable} \rightarrow \text{that becomes training capacity} \rightarrow \text{the capacity delivers} \rightarrow \text{what it produced generalizes}$$
+  $$\text{decompose the learning problem} \rightarrow \text{make the latent/observable pieces measurable} \rightarrow \text{construct training distributions} \rightarrow \text{make changing observable systems attachable} \rightarrow \text{train the online learner} \rightarrow \text{test genuine transfer}$$
 
 * **Program-level flow:**
 
-  * Paper 1 proposes the hypothesis and gives initial evidence.
-  * Paper 2 builds the instrument that makes it empirically manipulable.
-  * Paper 3 converts the instrument into training capacity with a hypothesized effect.
-  * Paper 4 tests whether that capacity delivers under a real training run.
-  * Paper 5 tests whether what was produced generalizes beyond its training family.
+  * Paper 1 motivates the decomposition and gives initial evidence that intermediate predictive structure can be underweighted by endpoint-only training.
+  * Paper 2 builds the instrument that exposes exact latent and observable targets and makes the relevant factors independently controllable.
+  * Paper 3 chooses and characterizes the synthetic training distributions, including the observation-only calibration object carried by each changing language.
+  * Paper 4 turns that calibration object into nongradient input and output interfaces for unfamiliar observable systems.
+  * Paper 5 instantiates the decomposition as a recurrent model and tests whether the synthetic route can produce a useful system under conventional English completion.
+  * Paper 6 tests whether the synthetic-trained acquisition machinery and statistical attachment generalize to English without English gradients entering the persistent model.
+
+* **Paper 3 / Paper 4 linkage:** These papers are developed jointly because the dataset must expose statistics that permit useful attachment, while the attachment method can only exploit evidence the dataset makes reproducibly available. Their publication boundary is the calibration object: Paper 3 owns the evidence and its data contract; Paper 4 owns the transformation of that evidence into a model interface.
 
 * **Independent value and risk isolation:**
 
-  * Paper 1 may establish a useful theory and training pressure even if the generator program ends.
-  * Paper 2 may remain a useful process generator even if the selected dataset or model fails.
-  * Paper 3 may remain a useful long-form dataset and calibration interface even if the proposed architecture fails.
-  * Paper 4 may remain a useful decomposed training method and English model even if zero-shot transfer fails.
-  * Paper 5 may produce a major positive result, an informative partial result, or a rigorous negative result without being required to justify the earlier papers.
+  * Paper 1 may establish a useful theory of decomposed predictive training even if the generator program ends.
+  * Paper 2 may remain a useful process generator even if the selected training distribution fails.
+  * Paper 3 may establish useful controlled latent-process training distributions and calibration data even if the chosen attachment method proves inadequate.
+  * Paper 4 may establish a useful statistical attachment method even if the later recurrent architecture fails.
+  * Paper 5 may remain a useful decomposed training method and English model even if zero-shot transfer fails.
+  * Paper 6 may produce a major positive result, an informative partial result, or a rigorous negative result without being required to justify the earlier papers.
 
 * **Checkpoint fork:**
 
-  * Papers 4 and 5 begin from the same independently trained synthetic component checkpoints.
-  * Paper 4 merges the components and completes training on English.
-  * Paper 5 merges the components, completes training synthetically, and reserves English for semi-online zero-shot evaluation.
+  * Papers 5 and 6 begin from the same independently trained synthetic component checkpoints.
+  * Paper 5 merges the components and completes training on English.
+  * Paper 6 merges the components, completes training synthetically, and reserves English for semi-online zero-shot evaluation.
 
-* **Publication rule:** Papers are separated by independently supportable claims and evidence, not merely by software modules. The broader AGI-oriented purpose belongs to the program spine and to each paper's overall role within that spine; it does not enlarge the standalone claim of an individual paper. In particular, Paper 4's reading behavior is measured with English in the parameters and is not evidence for Paper 5's claim.
+* **Publication rule:** Papers are separated by independently supportable changes in what has been established, not merely by software modules. A paper may rely on earlier results and interfaces, but its claim must not depend on a later paper succeeding. The broader AGI-oriented purpose belongs to the program spine and to each paper's overall role within that spine; it does not enlarge the standalone claim of an individual paper. In particular, Paper 5's reading behavior is measured with English in the parameters and is not evidence for Paper 6's claim.
