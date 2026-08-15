@@ -346,7 +346,7 @@ Each paper must contribute independently. The broader program explains why the p
 
 * **Overall role:** Test whether the capability generalizes beyond the family that produced it. Paper 5 establishes that the route can produce a working system; this stage asks whether what was learned is a process-acquisition mechanism or only a useful synthetic curriculum followed by favorable English adaptation. This is the culminating claim of the program and the point at which the theory arc either survives contact with a natural process or does not.
 
-* **Immediate objective:** Resume from the preserved synthetic-only component checkpoints, complete composite training without English, attach the resulting system to English using the Paper 4 nongradient statistical interface, and evaluate its acquisition while reading.
+* **Immediate objective:** Resume from the preserved synthetic-only component checkpoints, complete composite training without English, reproduce the Paper 3 calibration-object contract from English observation statistics, apply the Paper 4 nongradient attachment method, and evaluate acquisition while reading.
 
 * **Central contribution:** The transfer result — a system never parameter-trained on English acquiring English predictive competence through recurrent state alone — together with the benchmark required to distinguish generic online acquisition from conventional target-language training.
 
@@ -360,7 +360,7 @@ Each paper must contribute independently. The broader program explains why the p
 
 * **English attachment:**
 
-  * construct the Paper 4 calibration object from the permitted observation-only English corpus statistics;
+  * compute from the permitted English corpus an observation-only calibration object matching the contract established in Paper 3;
   * construct input embeddings and the output interface through the Paper 4 nongradient attachment method;
   * alter no persistent model parameters using English gradients;
   * allow the model to update only through its trained recurrent internal state while reading;
@@ -396,7 +396,7 @@ Each paper must contribute independently. The broader program explains why the p
 
   * the alternative continuation from the Paper 5 checkpoint boundary;
   * synthetic composite training;
-  * English statistical calibration through the Paper 4 interface;
+  * English statistical calibration through the Paper 3 object and Paper 4 attachment method;
   * the semi-online zero-shot definition;
   * benchmark implementation and protocol;
   * exposure-length acquisition curves;
